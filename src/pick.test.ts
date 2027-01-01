@@ -86,3 +86,18 @@ test('finds text copied from the rich editor', () => {
   assert.deepEqual(findLines(text, 'a\tb\n1\t2'), { first: 9, last: 11 })
   assert.equal(findLines(text, 'not here'), null)
 })
+
+test('finds numbered list items that the rich editor gives as one line', () => {
+  const text = [
+    'Intro.', //                                   1
+    '', //                                         2
+    '1. **A report is locked.** See 4.', //        3
+    '2. **The unlock is $49.** See 5.', //         4
+    '1. **The site emails a link.** See 5.3.' //   5
+  ].join('\n')
+  // The number of the first item is not selected; the later ones sit inside the text.
+  const copied = 'A report is locked. See 4.2. The unlock is $49. See 5.3. The site emails a link. See 5.3.'
+  assert.deepEqual(findLines(text, copied), { first: 3, last: 5 })
+  assert.deepEqual(findLines(text, 'locked. See 4.2. The unlock'), { first: 3, last: 4 })
+  assert.equal(findLines(text, '4.2.'), null)
+})

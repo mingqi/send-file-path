@@ -29,7 +29,8 @@ const breaks = (value: string) => value.split('\n').length - 1
 
 /** The lines of `text` that `copied` covers (its first match), or null when it is not there. */
 export function findLines(text: string, copied: string): Lines | null {
-  return findExact(unix(text), unix(copied)) ?? findRendered(unix(text), unix(copied))
+  const [file, wanted] = [unix(text), unix(copied)]
+  return findExact(file, wanted) ?? findRendered(file, wanted, bare) ?? findRendered(file, wanted, words)
 }
 
 /** Text copied from the source view: the same characters as the file. */
@@ -56,14 +57,23 @@ function bare(line: string): string {
     .replace(/\s+/g, '')
 }
 
-/** Text copied from the rich editor: compare letters only, so marks and line wraps do not matter. */
-function findRendered(text: string, copied: string): Lines | null {
-  const wanted = copied.split('\n').map(bare).join('')
+/**
+ * A line as its letters only. A selection over several numbered list items comes from the rich
+ * editor as one line, with the numbers inside it: "See 4.2. The unlock". A number there cannot
+ * be told from text, so this rule drops every digit and every mark, on both sides.
+ */
+function words(line: string): string {
+  return bare(line).replace(/[^\p{L}]/gu, '')
+}
+
+/** Text copied from the rich editor: compare with `strip` on both sides, so marks and line wraps do not matter. */
+function findRendered(text: string, copied: string, strip: (line: string) => string): Lines | null {
+  const wanted = copied.split('\n').map(strip).join('')
   if (!wanted) return null
   let letters = ''
   const lineOf: number[] = [] // lineOf[i]: the 1-based line of letters[i]
   text.split('\n').forEach((line, index) => {
-    const part = bare(line)
+    const part = strip(line)
     letters += part
     for (let i = 0; i < part.length; i++) lineOf.push(index + 1)
   })

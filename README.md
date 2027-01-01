@@ -114,6 +114,9 @@ The key works only while Hammerspoon runs.
   the lines. If the same text is in the file twice, the first place wins.
 - **Rich Editor.** The selected text has no Markdown marks. So the plugin compares letters only:
   it drops `#`, `*`, `-`, list bullets, table bars, link targets and all spaces on both sides.
+- **Numbered lists.** A selection over several numbered items comes as one line, with the
+  numbers inside the text. When the rule above finds nothing, the plugin drops every digit and
+  mark too, and compares the letters that are left.
 - **No match.** Only the path is typed.
 - **Which terminal.** The agent terminal of the focused workspace. With more than one, the one
   focused last.
