@@ -1,0 +1,13 @@
+{
+  "name": "send-file-path",
+  "private": true,
+  "description": "Orca plugin: one key sends the active file's path and selected lines to the agent terminal.",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "orca plugin test ."
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}

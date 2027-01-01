@@ -1,0 +1,33 @@
+{
+  "manifestVersion": 2,
+  "id": "send-file-path",
+  "name": "Send File Path",
+  "version": "0.1.0",
+  "description": "Types the path of the active file into the agent terminal of the focused workspace.",
+  "engines": {
+    "orca": ">=1.4.259"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "capabilities": [
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "terminal:send"
+    },
+    {
+      "kind": "workspace:write"
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "sendFilePath",
+        "title": "Send Active File Path to Agent",
+        "when": "workspace"
+      }
+    ]
+  }
+}
