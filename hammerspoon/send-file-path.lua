@@ -48,7 +48,9 @@ local function send()
   local data = hs.json.encode({ copied = text, note = how .. " " .. ms .. " ms" })
   hs.task.new(ORCA, function(code, out, err)
     if code ~= 0 then
-      hs.alert.show("Send File Path failed: " .. ((err ~= "" and err) or out or ""), 4)
+      -- One short line; the whole error is in the plugin's log.
+      local all = (err or "") .. (out or "")
+      hs.alert.show(all:match("Send File Path: [^\"\\\n]*") or "Send File Path failed. See the plugin log.", 3)
     elseif not out:find("sent @", 1, true) then
       hs.alert.show(out:match("Send File Path: [^\"\\]*") or "Send File Path: nothing sent", 3)
     end

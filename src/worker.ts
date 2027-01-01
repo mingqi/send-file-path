@@ -3,7 +3,7 @@
 // Orca transpiles this file when it loads: no build step.
 import type { OrcaWorkerApi } from 'orca/worker'
 import { activeFile, findLines, mention, pickTerminal } from './pick'
-import { readClipboard, readSession, readText } from './state'
+import { readClipboard, readSession, readText, StateError, takeFallbackNote } from './state'
 
 type Request = { copied?: string; dryRun?: boolean; note?: string }
 
@@ -12,10 +12,13 @@ export default function activate(orca: OrcaWorkerApi): void {
     const started = Date.now()
     try {
       const result = await run(orca, request)
+      const fallback = takeFallbackNote()
+      if (fallback) orca.log(fallback)
       orca.log(`${result} (${Date.now() - started} ms${request.note ? `; selection: ${request.note}` : ''})`)
       return result
     } catch (error) {
-      orca.log(`failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`)
+      if (error instanceof StateError) orca.log(`failed: ${error.message} (${error.detail})`)
+      else orca.log(`failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`)
       throw error
     }
   }

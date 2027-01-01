@@ -1,6 +1,7 @@
 // Reads Orca's own saved state. This is not a plugin API: Orca may change it in any release.
 /// <reference types="node" />
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -19,13 +20,52 @@ export type Session = {
   tabs: Tab[]
 }
 
-function query(sql: string): Promise<{ part_key: string; payload: string }[]> {
+type Row = { part_key: string; payload: string }
+
+function sqlite(file: string, sql: string): Promise<Row[]> {
   return new Promise((resolve, reject) => {
-    execFile('/usr/bin/sqlite3', ['-readonly', '-json', DB, sql], (error, stdout) => {
+    execFile('/usr/bin/sqlite3', ['-readonly', '-json', file, sql], (error, stdout) => {
       if (error) return reject(error)
       resolve(stdout.trim() ? JSON.parse(stdout) : [])
     })
   })
+}
+
+/** Thrown when Orca's saved state cannot be read. `message` is short: it is shown to the user. */
+export class StateError extends Error {
+  constructor(readonly detail: string) {
+    super("Send File Path: could not read Orca's state, try again")
+  }
+}
+
+// Orca's database is in WAL mode. A read-only open needs the `-shm` file, and fails with
+// "unable to open database file" in the moments when Orca has removed it. Then everything is
+// in the main file, and an `immutable` open reads it with no `-shm`. One more read, no waiting.
+async function query(sql: string): Promise<Row[]> {
+  try {
+    return await sqlite(DB, sql)
+  } catch (first) {
+    const line = (e: unknown) => String(e instanceof Error ? e.message : e).trim().split('\n').pop()
+    const there = (suffix: string) => `${suffix} ${existsSync(DB + suffix) ? 'is there' : 'is missing'}`
+    const files = `${there('-wal')}, ${there('-shm')}`
+    try {
+      const rows = await sqlite(`file:${encodeURI(DB)}?immutable=1`, sql)
+      // With a `-wal` there, this read can be older than what Orca shows.
+      fallbackNote = `state read as immutable after "${line(first)}"; ${files}`
+      return rows
+    } catch (second) {
+      throw new StateError(`read-only: ${line(first)}; immutable: ${line(second)}; ${files}`)
+    }
+  }
+}
+
+let fallbackNote: string | null = null
+
+/** What the last immutable read found, once; null when the normal read worked. For the log. */
+export function takeFallbackNote(): string | null {
+  const note = fallbackNote
+  fallbackNote = null
+  return note
 }
 
 const quote = (value: string) => `'${value.replaceAll("'", "''")}'`
